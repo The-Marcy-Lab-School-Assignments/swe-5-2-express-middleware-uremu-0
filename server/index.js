@@ -19,24 +19,54 @@ const quotes = [
 ];
 
 // TODO: Define middleware here
+const logRoutes = (req, res, next) => {
+  console.log(`${req.method} ${req.url} ${new Date().toISOString()}`);
+  next();
+};
 
 // 1. logRoutes — logs the HTTP method, URL, and timestamp for every request, then calls next()
+const frontendPath = path.join(__dirname, '../frontend');
 
 // 2. express.static() — generates middleware that serves files from the frontend/ folder
 //    Use path.join(__dirname, '../frontend') to construct the absolute path
+app.use(logRoutes);
+app.use(express.static(frontendPath));
 
 // TODO: Register middleware with app.use() before the controllers
+const listQuotes = (req, res) => {
+  const { topic } = req.query;
 
+  if (topic) {
+    const matchingQuotes = quotes.filter(quote => quote.topic === topic);
+    return res.json(matchingQuotes);
+  }
+
+  return res.json(quotes);
+};
 
 
 // TODO: Define controllers here
+const getQuote = (req, res) => {
+  const id = Number(req.params.id);
+  const quote = quotes.find(quote => quote.id === id);
 
-// listQuotes — sends all quotes as JSON
-//   If the request includes a ?topic= query string, send only quotes with a matching topic
+  // listQuotes — sends all quotes as JSON
+  //   If the request includes a ?topic= query string, send only quotes with a matching topic
+  if (!quote) {
+    return res.status(404).json({ error: `No quote with id ${req.params.id}` });
+  }
 
-// getQuote — sends a single quote whose id matches req.params.id
-//   If no matching quote is found, respond with 404 and { error: 'No quote with id <id>' }
+  // getQuote — sends a single quote whose id matches req.params.id
+  //   If no matching quote is found, respond with 404 and { error: 'No quote with id <id>' }
+  return res.json(quote);
+};
 
+app.get('/api/quotes', listQuotes);
+app.get('/api/quotes/:id', getQuote);
+
+app.use((req, res) => {
+  res.status(404).json({ error: `Not found: ${req.url}` });
+});
 
 
 // TODO: Register endpoints here
